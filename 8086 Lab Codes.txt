@@ -1,0 +1,404 @@
+; ===== Experiment 01 =====
+; Perform data transfer operations between two registers, between a register and memory, and between a register and an I/O port using different addressing modes.
+
+.model small
+.stack 100h
+.data
+    num1 dw 2A5Ch
+    num2 dw ?
+    num3 dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, 3C7Eh
+    mov bx, ax
+    mov cx, num1
+    mov num2, cx
+    lea si, num1
+    mov dx, [si]
+    mov [si+4], dx
+    mov al, 45h
+    out 6Eh, al
+    mov al, 00h
+    mov dx, 006Eh
+    in al, dx
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 02 =====
+; Add two 16-bit numbers using different addressing modes and show result with status flags.
+
+.model small
+.stack 100h
+.data
+    num1 dw 2345h
+    num2 dw 1A2Bh
+    sum1 dw ?
+    sum2 dw ?
+    sum3 dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, num1      ; direct addressing
+    add ax, num2
+    mov sum1, ax
+    mov ax, num1      ; register addressing
+    mov bx, num2
+    add ax, bx
+    mov sum2, ax
+    mov ax, num1      ; register indirect addressing
+    lea si, num2
+    add ax, [si]
+    mov sum3, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 03 =====
+; Subtract two 16-bit numbers using different addressing modes and show result with status flags.
+
+.model small
+.stack 100h
+.data
+    num1 dw 8A5Ch
+    num2 dw 3B1Fh
+    diff1 dw ?
+    diff2 dw ?
+    diff3 dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, num1      ; immediate addressing
+    sub ax, 3B1Fh
+    mov diff1, ax
+    mov ax, num1      ; direct addressing
+    sub ax, num2
+    mov diff2, ax
+    mov ax, num1      ; register indirect addressing
+    lea si, num2
+    sub ax, [si]
+    mov diff3, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 04 =====
+; Multiply two numbers and show result with status flags.
+
+.model small
+.stack 100h
+.data
+    num1 dw 1234h
+    num2 dw 0056h
+    prod_low dw ?
+    prod_high dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, num1
+    mul num2
+    mov prod_low, ax
+    mov prod_high, dx
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 05 =====
+; Perform division of two numbers and show result with status flags.
+
+.model small
+.stack 100h
+.data
+    dividend dw 157
+    divisor db 12
+    quotient db ?
+    remainder db ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, dividend
+    div divisor
+    mov quotient, al
+    mov remainder, ah
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 06 =====
+; Add all numbers from 1 to 10 and display result with status flags.
+
+.model small
+.stack 100h
+.data
+    sum dw 0
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, 0
+    mov cx, 10
+add_loop:
+    add ax, cx
+    loop add_loop
+    mov sum, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 07 =====
+; Add all odd numbers from 1 to 10 and display result with status flags.
+
+.model small
+.stack 100h
+.data
+    sum dw 0
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, 0
+    mov bx, 1
+odd_loop:
+    add ax, bx
+    add bx, 2
+    cmp bx, 10
+    jbe odd_loop
+    mov sum, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 08 =====
+; Add all even numbers from 1 to 10 and display result with status flags.
+
+.model small
+.stack 100h
+.data
+    sum dw 0
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, 0
+    mov bx, 2
+even_loop:
+    add ax, bx
+    add bx, 2
+    cmp bx, 10
+    jbe even_loop
+    mov sum, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 09 =====
+; Perform AND/OR/NOT/X-OR operations of two numbers and display result with status flags (use different addressing modes).
+
+.model small
+.stack 100h
+.data
+    num1 dw 0A5C3h
+    num2 dw 3C5Ah
+    res_and dw ?
+    res_or dw ?
+    res_xor dw ?
+    res_not dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, num1      ; direct addressing
+    and ax, num2
+    mov res_and, ax
+    mov ax, num1      ; register addressing
+    mov bx, num2
+    or ax, bx
+    mov res_or, ax
+    mov ax, num1      ; register indirect addressing
+    lea si, num2
+    xor ax, [si]
+    mov res_xor, ax
+    mov ax, num1
+    not ax
+    mov res_not, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 10 =====
+; Perform different shift operations and show the result with status flags.
+
+.model small
+.stack 100h
+.data
+    num dw 0B46Ch
+    res_shl dw ?
+    res_sal dw ?
+    res_shr dw ?
+    res_sar dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, num
+    shl ax, 1
+    mov res_shl, ax
+    mov cl, 2
+    mov ax, num
+    sal ax, cl
+    mov res_sal, ax
+    mov ax, num
+    shr ax, cl
+    mov res_shr, ax
+    mov ax, num
+    sar ax, cl
+    mov res_sar, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 11 =====
+; Compare two numbers/strings and show the result with status flags.
+
+.model small
+.stack 100h
+.data
+    num1 dw 45
+    num2 dw 72
+    str1 db 'LAB8086'
+    str2 db 'LAB8086'
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov es, ax
+    mov ax, num1
+    cmp ax, num2
+    cld
+    lea si, str1
+    lea di, str2
+    mov cx, 7
+    repe cmpsb
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 12 =====
+; Take input from an input port and send the data to an output port.
+
+.model small
+.stack 100h
+.code
+main proc
+    mov dx, 006Eh
+    in al, dx
+    mov ah, 00h
+    mov dx, 00C7h
+    out dx, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== Experiment 13 =====
+; Read data from the keyboard and write it to the monitor by calling an Interrupt Service Routine (ISR).
+
+.model small
+.stack 100h
+.code
+main proc
+    mov ax, 0
+    mov es, ax
+    mov bx, 0180h
+    mov dx, offset key_isr
+    mov es:[bx], dx
+    mov es:[bx+2], cs
+    int 60h
+    mov ah, 4Ch
+    int 21h
+main endp
+key_isr proc
+    push ax
+    push dx
+    mov ah, 00h
+    int 16h
+    mov dl, al
+    mov ah, 02h
+    int 21h
+    pop dx
+    pop ax
+    iret
+key_isr endp
+end main
+
+
+; ===== Experiment 14 =====
+; Convert one type of data to another (e.g., ASCII, uppercase to lowercase, lowercase to uppercase).
+
+.model small
+.stack 100h
+.data
+    digit1 db '4'
+    digit2 db '5'
+    total db ?
+    upper db 'G'
+    lower db 'm'
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov al, digit1
+    sub al, 30h
+    mov bl, digit2
+    sub bl, 30h
+    add al, bl
+    mov total, al
+    mov dl, total
+    add dl, 30h
+    call print_char
+    mov dl, upper
+    add dl, 20h
+    call print_char
+    mov dl, lower
+    sub dl, 20h
+    call print_char
+    mov ah, 4Ch
+    int 21h
+main endp
+print_char proc
+    mov ah, 02h
+    int 21h
+    mov dl, ' '
+    int 21h
+    ret
+print_char endp
+end main

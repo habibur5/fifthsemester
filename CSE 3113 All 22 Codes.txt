@@ -1,0 +1,668 @@
+; CSE-3113: Microprocessor and Assembly Language Lab
+; All 22 programs. Copy ONE program at a time.
+
+
+; ############################################################
+; 8086 PROGRAMS (EMU8086)
+; ############################################################
+
+
+; ===== 01. Read data from keyboard and write it to monitor by calling an ISR =====
+
+.model small
+.stack 100h
+.code
+main proc
+    mov ax, 0
+    mov es, ax
+    mov bx, 0180h
+    mov dx, offset key_isr
+    mov es:[bx], dx
+    mov es:[bx+2], cs
+    int 60h
+    mov ah, 4Ch
+    int 21h
+main endp
+key_isr proc
+    push ax
+    push dx
+    mov ah, 00h
+    int 16h
+    mov dl, al
+    mov ah, 02h
+    int 21h
+    pop dx
+    pop ax
+    iret
+key_isr endp
+end main
+
+
+; ===== 02. Set, reset and check different flag bits =====
+
+.model small
+.stack 100h
+.data
+    flags_low db ?
+    result db ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    stc               ; CF = 1
+    clc               ; CF = 0
+    cmc               ; invert CF
+    std               ; DF = 1
+    cld               ; DF = 0
+    sti               ; IF = 1
+    cli               ; IF = 0
+    pushf             ; set ZF
+    pop ax
+    or ax, 0040h
+    push ax
+    popf
+    pushf             ; reset ZF
+    pop ax
+    and ax, 0FFBFh
+    push ax
+    popf
+    stc               ; check CF
+    lahf
+    mov flags_low, ah
+    jc carry_set
+    mov result, 0
+    jmp finish
+carry_set:
+    mov result, 1
+finish:
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 03. Perform control operations (halt, wait, lock) =====
+
+.model small
+.stack 100h
+.data
+    num dw 1234h
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, 5678h
+    nop
+    xchg ax, num
+    ; lock xchg ax, num    (not in EMU8086, use MASM/TASM)
+    ; wait                 (not in EMU8086, use MASM/TASM)
+    hlt
+main endp
+end main
+
+
+; ===== 04. Transfer data between registers, memory and I/O port =====
+
+.model small
+.stack 100h
+.data
+    num1 dw 2A5Ch
+    num2 dw ?
+    num3 dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, 3C7Eh
+    mov bx, ax
+    mov cx, num1
+    mov num2, cx
+    lea si, num1
+    mov dx, [si]
+    mov [si+4], dx
+    mov al, 45h
+    out 6Eh, al
+    mov al, 00h
+    mov dx, 006Eh
+    in al, dx
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 05. Take input from keyboard and send it to monitor using interrupt call =====
+
+.model small
+.stack 100h
+.code
+main proc
+    mov ah, 01h
+    int 21h
+    mov dl, al
+    mov ah, 02h
+    int 21h
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 06. Add two 8/16-bit numbers =====
+
+.model small
+.stack 100h
+.data
+    num1 dw 2345h
+    num2 dw 1A2Bh
+    sum1 dw ?
+    sum2 dw ?
+    sum3 dw ?
+    num3 db 25h
+    num4 db 14h
+    sum4 db ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, num1      ; direct addressing
+    add ax, num2
+    mov sum1, ax
+    mov ax, num1      ; register addressing
+    mov bx, num2
+    add ax, bx
+    mov sum2, ax
+    mov ax, num1      ; register indirect addressing
+    lea si, num2
+    add ax, [si]
+    mov sum3, ax
+    mov al, num3      ; 8-bit addition
+    add al, num4
+    mov sum4, al
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 07. Subtract two 8/16-bit numbers =====
+
+.model small
+.stack 100h
+.data
+    num1 dw 8A5Ch
+    num2 dw 3B1Fh
+    diff1 dw ?
+    diff2 dw ?
+    diff3 dw ?
+    num3 db 25h
+    num4 db 14h
+    diff4 db ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, num1      ; immediate addressing
+    sub ax, 3B1Fh
+    mov diff1, ax
+    mov ax, num1      ; direct addressing
+    sub ax, num2
+    mov diff2, ax
+    mov ax, num1      ; register indirect addressing
+    lea si, num2
+    sub ax, [si]
+    mov diff3, ax
+    mov al, num3      ; 8-bit subtraction
+    sub al, num4
+    mov diff4, al
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 08. Multiply two 8/16-bit numbers =====
+
+.model small
+.stack 100h
+.data
+    num1 dw 1234h
+    num2 dw 0056h
+    prod_low dw ?
+    prod_high dw ?
+    num3 db 25h
+    num4 db 14h
+    prod8 dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, num1
+    mul num2
+    mov prod_low, ax
+    mov prod_high, dx
+    mov al, num3      ; 8-bit multiplication
+    mul num4
+    mov prod8, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 09. Divide two numbers (16/32-bit dividend, 8/16-bit divisor) =====
+
+.model small
+.stack 100h
+.data
+    dividend dw 157
+    divisor db 12
+    quotient db ?
+    remainder db ?
+    low_word dw 86A0h
+    high_word dw 0001h
+    divisor2 dw 012Ch
+    quotient2 dw ?
+    remainder2 dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, dividend
+    div divisor
+    mov quotient, al
+    mov remainder, ah
+    mov dx, high_word ; 32-bit / 16-bit
+    mov ax, low_word
+    div divisor2
+    mov quotient2, ax
+    mov remainder2, dx
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 10. AND/OR/NOT/X-OR of two numbers =====
+
+.model small
+.stack 100h
+.data
+    num1 dw 0A5C3h
+    num2 dw 3C5Ah
+    res_and dw ?
+    res_or dw ?
+    res_xor dw ?
+    res_not dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, num1      ; direct addressing
+    and ax, num2
+    mov res_and, ax
+    mov ax, num1      ; register addressing
+    mov bx, num2
+    or ax, bx
+    mov res_or, ax
+    mov ax, num1      ; register indirect addressing
+    lea si, num2
+    xor ax, [si]
+    mov res_xor, ax
+    mov ax, num1
+    not ax
+    mov res_not, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 11. Shift and rotate operations =====
+
+.model small
+.stack 100h
+.data
+    num dw 0B46Ch
+    res_shl dw ?
+    res_sal dw ?
+    res_shr dw ?
+    res_sar dw ?
+    res_rol dw ?
+    res_ror dw ?
+    res_rcl dw ?
+    res_rcr dw ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, num
+    shl ax, 1
+    mov res_shl, ax
+    mov cl, 2
+    mov ax, num
+    sal ax, cl
+    mov res_sal, ax
+    mov ax, num
+    shr ax, cl
+    mov res_shr, ax
+    mov ax, num
+    sar ax, cl
+    mov res_sar, ax
+    mov ax, num
+    rol ax, 1
+    mov res_rol, ax
+    mov ax, num
+    ror ax, 1
+    mov res_ror, ax
+    mov ax, num
+    clc
+    rcl ax, 1
+    mov res_rcl, ax
+    mov ax, num
+    clc
+    rcr ax, 1
+    mov res_rcr, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 12. Compare two numbers/strings =====
+
+.model small
+.stack 100h
+.data
+    num1 dw 45
+    num2 dw 72
+    str1 db 'LAB8086'
+    str2 db 'LAB8086'
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov es, ax
+    mov ax, num1
+    cmp ax, num2
+    cld
+    lea si, str1
+    lea di, str2
+    mov cx, 7
+    repe cmpsb
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 13. Add all numbers from 1 to 10 =====
+
+.model small
+.stack 100h
+.data
+    sum dw 0
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, 0
+    mov cx, 10
+add_loop:
+    add ax, cx
+    loop add_loop
+    mov sum, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 14. Add all odd numbers from 1 to 10 =====
+
+.model small
+.stack 100h
+.data
+    sum dw 0
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, 0
+    mov bx, 1
+odd_loop:
+    add ax, bx
+    add bx, 2
+    cmp bx, 10
+    jbe odd_loop
+    mov sum, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 15. Add all even numbers from 1 to 10 =====
+
+.model small
+.stack 100h
+.data
+    sum dw 0
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov ax, 0
+    mov bx, 2
+even_loop:
+    add ax, bx
+    add bx, 2
+    cmp bx, 10
+    jbe even_loop
+    mov sum, ax
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 16. Find the biggest among a set of numbers =====
+
+.model small
+.stack 100h
+.data
+    nums db 12, 45, 7, 89, 23
+    biggest db ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    lea si, nums
+    mov al, [si]
+    mov cx, 4
+next_num:
+    inc si
+    cmp al, [si]
+    jae skip
+    mov al, [si]
+skip:
+    loop next_num
+    mov biggest, al
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ===== 17. Convert data: binary/BCD, BCD/ASCII, capital/small =====
+
+.model small
+.stack 100h
+.data
+    bin_num db 45
+    bcd_num db ?
+    ascii_tens db ?
+    ascii_units db ?
+    bin_again db ?
+    cap_char db 'G'
+    small_char db 'm'
+    to_small db ?
+    to_capital db ?
+.code
+main proc
+    mov ax, @data
+    mov ds, ax
+    mov al, bin_num   ; binary to BCD
+    aam
+    mov cl, 4
+    shl ah, cl
+    or al, ah
+    mov bcd_num, al
+    mov ah, al        ; BCD to ASCII
+    shr ah, cl
+    and al, 0Fh
+    add ax, 3030h
+    mov ascii_tens, ah
+    mov ascii_units, al
+    sub ax, 3030h     ; ASCII to binary
+    aad
+    mov bin_again, al
+    mov al, cap_char  ; capital to small
+    add al, 20h
+    mov to_small, al
+    mov al, small_char ; small to capital
+    sub al, 20h
+    mov to_capital, al
+    mov ah, 4Ch
+    int 21h
+main endp
+end main
+
+
+; ############################################################
+; 8051 PROGRAMS (KEIL / PROTEUS)
+; ############################################################
+
+
+; ===== 18. Data transfer, arithmetic, logic, branching and I/O port =====
+
+ORG 0000H
+    MOV A, #25H        ; data transfer
+    MOV R0, #30H
+    MOV @R0, A
+    MOV R1, 30H
+    ADD A, #10H        ; addition
+    MOV 31H, A
+    CLR C              ; subtraction
+    SUBB A, #05H
+    MOV 32H, A
+    MOV B, #02H        ; multiplication
+    MUL AB
+    MOV 33H, A
+    MOV B, #04H        ; division
+    DIV AB
+    MOV 34H, A
+    ANL A, #0FH        ; AND
+    MOV 35H, A
+    ORL A, #30H        ; OR
+    MOV 36H, A
+    XRL A, #0FFH       ; XOR
+    MOV 37H, A
+    CLR A              ; loop: 5+4+3+2+1
+    MOV R2, #05H
+SUM_LOOP:
+    ADD A, R2
+    DJNZ R2, SUM_LOOP
+    MOV 38H, A
+    CJNE A, #0FH, NOT_EQUAL
+    MOV P1, #0FFH      ; branch taken when sum = 15
+    SJMP READ_PORT
+NOT_EQUAL:
+    MOV P1, #00H
+READ_PORT:
+    MOV P3, #0FFH      ; P3 as input
+    MOV A, P3
+    MOV P2, A          ; send to P2
+HERE:
+    SJMP HERE
+END
+
+
+; ===== 19. Read switches from one port and show on LEDs at another =====
+
+ORG 0000H
+    MOV P1, #0FFH      ; P1 as input (switches)
+AGAIN:
+    MOV A, P1
+    MOV P2, A          ; P2 as output (LEDs)
+    SJMP AGAIN
+END
+
+
+; ===== 20. Control home appliances using switches =====
+
+; Switches: P1.0 to P1.4, pressed/on = 0
+; Outputs:  P2.0 light, P2.1 fan, P2.2 AC, P2.3 freezer, P2.4 heater (1 = on)
+ORG 0000H
+    MOV P1, #0FFH      ; P1 as input
+    MOV P2, #00H       ; all appliances off
+AGAIN:
+    MOV A, P1
+    CPL A              ; switch on (0) becomes 1
+    ANL A, #1FH        ; keep the 5 switch bits
+    MOV P2, A
+    SJMP AGAIN
+END
+
+
+; ############################################################
+; PLC LADDER PROGRAMS
+; ############################################################
+; -| |- or | X | = normally open contact, -|/|- or |/ X | = normally closed, ( ) = output
+
+
+; ===== 21. Start and stop 2 motors so that when motor1 starts, motor2 stops, and vice versa =====
+
+|   START1      STOP    START2    MOTOR2     MOTOR1  |
+|--+--| |--+----|/|------|/|-------|/|--------( )----|
+|  | MOTOR1|                                         |
+|  +--| |--+                                         |
+|                                                    |
+|   START2      STOP    START1    MOTOR1     MOTOR2  |
+|--+--| |--+----|/|------|/|-------|/|--------( )----|
+|  | MOTOR2|                                         |
+|  +--| |--+                                         |
+
+
+; ===== 22. Control 4 sets of traffic lights (Red, Green, Yellow) at a crossroad =====
+
+|   START       STOP                          RUN    |
+|--+--| |--+----|/|---------------------------( )----|
+|  |  RUN  |                                         |
+|  +--| |--+                                         |
+
+TIMERS (T1 to T8 are on-delay timers)
+|--| RUN |--|/ T8 |----------------------[TON T1 20s]|
+|--| T1  |-------------------------------[TON T2  5s]|
+|--| T2  |-------------------------------[TON T3 20s]|
+|--| T3  |-------------------------------[TON T4  5s]|
+|--| T4  |-------------------------------[TON T5 20s]|
+|--| T5  |-------------------------------[TON T6  5s]|
+|--| T6  |-------------------------------[TON T7 20s]|
+|--| T7  |-------------------------------[TON T8  5s]|
+
+GREEN AND YELLOW
+|--| RUN |--|/ T1 |--------------------------(GREEN1)|
+|--| T1  |--|/ T2 |-------------------------(YELLOW1)|
+|--| T2  |--|/ T3 |--------------------------(GREEN2)|
+|--| T3  |--|/ T4 |-------------------------(YELLOW2)|
+|--| T4  |--|/ T5 |--------------------------(GREEN3)|
+|--| T5  |--|/ T6 |-------------------------(YELLOW3)|
+|--| T6  |--|/ T7 |--------------------------(GREEN4)|
+|--| T7  |--|/ T8 |-------------------------(YELLOW4)|
+
+RED (on when that road is not green or yellow)
+|--| RUN |--|/ GREEN1 |--|/ YELLOW1 |----------(RED1)|
+|--| RUN |--|/ GREEN2 |--|/ YELLOW2 |----------(RED2)|
+|--| RUN |--|/ GREEN3 |--|/ YELLOW3 |----------(RED3)|
+|--| RUN |--|/ GREEN4 |--|/ YELLOW4 |----------(RED4)|
